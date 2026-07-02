@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PCI Pal — Unit Economics, Revenue & Cost Model</title>
+<style>
+:root{--navy:#1F3864;--blue:#2E5496;--ice:#EEF3FB;--light:#D9E1F2;--text:#1F2937;--muted:#6B7280;
+--green:#2E7D32;--red:#B23A3A;--gold:#9A6A00;--line:#DCE1E9;}
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,Helvetica,sans-serif}
+body{background:#F5F7FB;color:var(--text);line-height:1.4}
+.wrap{max-width:1240px;margin:0 auto;padding:18px}
+header{background:var(--navy);color:#fff;border-radius:12px;padding:18px 22px}
+header h1{font-size:22px;font-weight:bold}
+header p{color:#CADCFC;font-size:13px;margin-top:4px}
+.tabs{display:flex;gap:8px;margin:14px 0 10px;flex-wrap:wrap}
+.tab{background:#fff;border:1px solid var(--line);border-radius:9px;padding:10px 15px;font-size:13.5px;font-weight:bold;color:var(--muted);cursor:pointer}
+.tab.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.hint{font-size:11.5px;color:var(--muted);margin-bottom:12px}
+.hint b{color:var(--blue)}
+.grid{display:grid;grid-template-columns:340px 1fr;gap:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+.panel h2{font-size:13px;color:var(--navy);font-weight:bold;text-transform:uppercase;letter-spacing:.4px;margin-bottom:10px}
+.ctrl{margin-bottom:12px}
+.ctrl label{display:flex;align-items:center;font-size:12.5px;margin-bottom:4px}
+.ctrl label b{color:var(--blue);margin-left:auto}
+input[type=range]{width:100%;accent-color:var(--blue)}
+input[type=number]{width:78px;text-align:right;border:1px solid var(--line);border-radius:5px;padding:3px 5px;font-size:12.5px;color:var(--blue);font-weight:bold}
+.anchor{display:flex;justify-content:space-between;font-size:12px;padding:3px 0;border-bottom:1px dashed #E6EAF1}
+.anchor span:last-child{font-weight:bold;color:var(--navy)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.stat{position:relative;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+.stat .n{font-size:24px;font-weight:bold;color:var(--navy)}
+.stat .l{font-size:11px;color:var(--muted);margin-top:3px}
+.rate{font-size:10.5px;font-weight:bold;margin-top:4px}
+.rate.g{color:var(--green)} .rate.a{color:var(--gold)} .rate.r{color:var(--red)}
+.info{position:absolute;top:7px;right:8px;width:18px;height:18px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--blue);font-size:11px;font-weight:bold;cursor:pointer;line-height:15px;text-align:center;padding:0}
+.info:hover{background:var(--blue);color:#fff}
+.info2{display:inline-block;width:15px;height:15px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--blue);font-size:9px;font-weight:bold;cursor:pointer;line-height:13px;text-align:center;padding:0;margin:0 6px 0 4px}
+.info2:hover{background:var(--blue);color:#fff}
+.linki{border:none;background:none;color:var(--blue);font-weight:bold;cursor:pointer;font-size:12px;padding:0;text-decoration:underline}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+thead th{background:var(--blue);color:#fff;font-size:12px}
+tbody tr:nth-child(even){background:var(--ice)}
+td.lab{font-weight:bold;color:var(--navy)}
+tr.grp td{background:var(--navy);color:#fff;font-weight:bold;font-size:11.5px;text-transform:uppercase;letter-spacing:.3px}
+tr.tot td{font-weight:bold;background:#E9EEF6}
+.pill{display:inline-block;font-size:10.5px;font-weight:bold;padding:1px 7px;border-radius:10px}
+.pv{background:#FBE7E7;color:var(--red)} .pf{background:#E7EDF6;color:var(--navy)} .ps{background:#FBF2DE;color:var(--gold)} .pm{background:#E5EEF9;color:var(--blue)}
+.barrow{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:12.5px}
+.barrow .k{width:150px;color:var(--text);text-align:left}
+.bar{height:18px;border-radius:4px;background:var(--blue)}
+.bar.top{background:var(--navy)}
+.barval{font-weight:bold;color:var(--navy);font-size:12.5px;white-space:nowrap}
+.split{display:flex;height:34px;border-radius:6px;overflow:hidden;margin:6px 0 4px}
+.split div{display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:bold}
+.note{font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.5}
+.reset{background:var(--blue);color:#fff;border:none;border-radius:8px;padding:8px 12px;font-size:12.5px;cursor:pointer;margin-top:6px}
+.verdict{background:#EAF3EA;border:1px solid #AFCDAF;border-radius:10px;padding:12px 14px;font-size:13px;margin-top:12px}
+.verdict.bad{background:#FBEAEA;border-color:#E7B7B7}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-left:8px}
+.seg button{border:none;background:#fff;padding:5px 12px;font-size:12.5px;cursor:pointer;color:var(--muted);font-weight:bold}
+.seg button.on{background:var(--blue);color:#fff}
+.tag{display:inline-block;font-size:10px;font-weight:bold;padding:1px 6px;border-radius:4px;margin-left:6px}
+.tag.f{background:#E7EDF6;color:var(--blue)} .tag.a{background:#FBF2DE;color:var(--gold)}
+h3.sub{font-size:13px;color:var(--navy);margin:14px 0 6px}
+.ov{position:fixed;inset:0;background:rgba(20,30,50,.5);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.ov.on{display:flex}
+.ovcard{background:#fff;border-radius:12px;max-width:560px;width:100%;padding:20px 22px;box-shadow:0 12px 44px rgba(0,0,0,.28)}
+.ovcard h3{color:var(--navy);font-size:18px;margin-bottom:8px}
+.ovx{float:right;cursor:pointer;color:var(--muted);font-size:22px;font-weight:bold;border:none;background:none;line-height:18px}
+.ovd{font-size:13px;color:var(--text);margin-bottom:12px;line-height:1.5}
+.bt{width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:10px}
+.bt td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:left}
+.bt td:last-child{text-align:right;font-weight:bold}
+.bt td.g{color:var(--green)} .bt td.a{color:var(--gold)} .bt td.r{color:var(--red)}
+.ovnote{font-size:12px;color:var(--text);background:var(--ice);padding:9px 11px;border-radius:7px;line-height:1.5}
+.ovhere{display:inline-block;font-size:11px;font-weight:bold;color:#fff;background:var(--navy);border-radius:4px;padding:1px 6px;margin-left:6px}
+@media(max-width:900px){.grid,.grid2{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+</style></head>
+<body><div class="wrap">
+<header>
+<h1>PCI Pal &mdash; Unit Economics, Revenue &amp; Cost Model</h1>
+<p>Disclosed FY25 accounts anchors are fixed; assumptions are editable. Estimates only &mdash; PCI Pal does not disclose CAC, pricing, new-customer counts or a product/service cost split.</p>
+</header>
+
+<div class="tabs">
+  <div class="tab on" id="t1" onclick="show(1)">1 &middot; Unit economics (CAC / LTV)</div>
+  <div class="tab" id="t2" onclick="show(2)">2 &middot; 5-year revenue &mdash; what moves it most</div>
+  <div class="tab" id="t3" onclick="show(3)">3 &middot; Cost structure &mdash; fixed vs variable</div>
+  <div class="tab" id="t4" onclick="show(4)">4 &middot; Accounting &amp; statements</div>
+  <div class="tab" id="t5" onclick="show(5)">5 &middot; FX &amp; hedging</div>
+</div>
+<div class="hint">Tip: click the <b>&#9432;</b> on any metric for its definition and how the number rates against SaaS benchmarks (poor / average / good / great).</div>
+
+<section id="p1"><div class="grid">
+<div>
+  <div class="panel">
+    <h2>Disclosed anchors (FY25) <span class="tag f">fact</span></h2>
+    <div class="anchor"><span>ARR</span><span>&pound;19.26m</span></div>
+    <div class="anchor"><span>Customers</span><span>~700</span></div>
+    <div class="anchor"><span>Blended ARPA</span><span>&pound;27.5k</span></div>
+    <div class="anchor"><span>Sales commission to win (IFRS 15)</span><span>&pound;1.248m</span></div>
+    <div class="anchor"><span>Commission amortised over</span><span>48 months</span></div>
+    <div class="anchor"><span>Recurring revenue / GRR</span><span>91% / 95%</span></div>
+    <div class="anchor"><span>Gross margin</span><span>~90%</span></div>
+    <div class="anchor"><span>S&amp;M headcount</span><span>32 of 126</span></div>
+    <button class="reset" onclick="reset1()">Reset to base case</button>
+  </div>
+  <div class="panel" style="margin-top:14px">
+    <h2>Assumptions (edit me) <span class="tag a">estimate</span></h2>
+    <div class="ctrl"><label>New logos won / year <button class="info2" onclick="openInfo('logos')">&#9432;</button><b id="vN">140</b></label><input type="range" id="N" min="80" max="260" step="5" value="140"></div>
+    <div class="ctrl"><label>New-logo ARR added (&pound;m) <button class="info2" onclick="openInfo('newarr')">&#9432;</button><b id="vARR">3.2</b></label><input type="range" id="ARR" min="2" max="5" step="0.1" value="3.2"></div>
+    <div class="ctrl"><label>Partner share of new logos &mdash; volume <button class="info2" onclick="openInfo('pmix')">&#9432;</button><b id="vPV">82%</b></label><input type="range" id="PV" min="50" max="95" step="1" value="82"></div>
+    <div class="ctrl"><label>Partner share of new-logo value <button class="info2" onclick="openInfo('pmixval')">&#9432;</button><b id="vPX">68%</b></label><input type="range" id="PX" min="40" max="90" step="1" value="68"></div>
+    <div class="ctrl"><label>Total S&amp;M spend (&pound;m) <button class="info2" onclick="openInfo('sm')">&#9432;</button><b id="vSM">4.8</b></label><input type="range" id="SM" min="3" max="8" step="0.1" value="4.8"></div>
+    <div class="ctrl"><label>% of S&amp;M on winning NEW logos <button class="info2" onclick="openInfo('smnew')">&#9432;</button><b id="vSN">65%</b></label><input type="range" id="SN" min="40" max="90" step="1" value="65"></div>
+    <div class="ctrl"><label>Share of acquisition spend on DIRECT <button class="info2" onclick="openInfo('directspend')">&#9432;</button><b id="vDS">45%</b></label><input type="range" id="DS" min="20" max="70" step="1" value="45"></div>
+    <div class="ctrl"><label>Partner revenue share (margin ceded) <button class="info2" onclick="openInfo('pRev')">&#9432;</button><b id="vPR">15%</b></label><input type="range" id="PR" min="0" max="35" step="1" value="15"></div>
+    <div class="ctrl"><label>Gross margin <button class="info2" onclick="openInfo('gm')">&#9432;</button><b id="vGM">90%</b></label><input type="range" id="GM" min="80" max="92" step="1" value="90"></div>
+    <div class="ctrl"><label>Customer life (years) <button class="info2" onclick="openInfo('life')">&#9432;</button><b id="vLF">4</b></label><input type="range" id="LF" min="3" max="12" step="1" value="4"></div>
+  </div>
+</div>
+<div>
+  <div class="stats">
+    <div class="stat"><button class="info" onclick="openInfo('payback')">&#9432;</button><div class="n" id="oPay">&ndash;</div><div class="l">Blended CAC payback</div><div class="rate" id="oPay_r"></div></div>
+    <div class="stat"><button class="info" onclick="openInfo('ltvcac')">&#9432;</button><div class="n" id="oLC">&ndash;</div><div class="l">Blended LTV / CAC</div><div class="rate" id="oLC_r"></div></div>
+    <div class="stat"><button class="info" onclick="openInfo('cac')">&#9432;</button><div class="n" id="oCAC">&ndash;</div><div class="l">Blended CAC / logo</div></div>
+    <div class="stat"><button class="info" onclick="openInfo('floor')">&#9432;</button><div class="n" id="oFloor">&ndash;</div><div class="l">Commission-only payback</div></div>
+  </div>
+  <div class="panel">
+    <h2>Partner vs direct</h2>
+    <table><thead><tr><th>Metric</th><th>Partner</th><th>Direct</th><th>Blended</th></tr></thead><tbody id="tbody"></tbody></table>
+    <h3 class="sub">CAC payback (months) &mdash; lower is better</h3><div id="barsPay"></div>
+    <h3 class="sub">LTV / CAC &mdash; higher is better (&gt;3x healthy)</h3><div id="barsLC"></div>
+    <div class="note" id="note"></div>
+  </div>
+</div></div></section>
+
+<section id="p2" style="display:none"><div class="grid">
+<div>
+  <div class="panel">
+    <h2>Assumptions <span class="tag a">estimate</span></h2>
+    <table id="asmp"><tbody></tbody></table>
+    <button class="reset" onclick="reset2()">Reset to base case</button>
+    <div class="note">Benchmarks: <button class="linki" onclick="openInfo('nrr')">NRR</button> &middot; <button class="linki" onclick="openInfo('grr')">GRR</button> &middot; <button class="linki" onclick="openInfo('rule40')">Rule of 40</button>. Opening ARR is disclosed; FY30 revenue lands ~&pound;51m at base.</div>
+  </div>
+</div>
+<div>
+  <div class="stats">
+    <div class="stat"><button class="info" onclick="openInfo('rev5')">&#9432;</button><div class="n" id="r_rev5">&ndash;</div><div class="l">FY30 revenue</div></div>
+    <div class="stat"><div class="n" id="r_arr5">&ndash;</div><div class="l">FY30 ARR</div></div>
+    <div class="stat"><button class="info" onclick="openInfo('growth')">&#9432;</button><div class="n" id="r_cagr">&ndash;</div><div class="l">Revenue CAGR (5y)</div><div class="rate" id="r_cagr_r"></div></div>
+    <div class="stat"><button class="info" onclick="openInfo('margin')">&#9432;</button><div class="n" id="r_eb5">&ndash;</div><div class="l">FY30 EBITDA &middot; margin</div><div class="rate" id="r_eb5_r"></div></div>
+  </div>
+  <div class="grid2">
+    <div class="panel">
+      <h2>5-year build (&pound;m)</h2>
+      <table><thead><tr><th>&pound;m</th><th>FY26</th><th>FY27</th><th>FY28</th><th>FY29</th><th>FY30</th></tr></thead><tbody id="buildT"></tbody></table>
+      <table style="margin-top:12px"><tbody id="reconT"></tbody></table>
+      <div class="note">The build is <b>constant-currency</b> and excludes FX and new-business phasing, so FY26 revenue (and the P&amp;L that flows from it) sits above PCI Pal&rsquo;s market-disclosed FY26 forecast. The reconciling line bridges the gap to the disclosed guidance; flex the FX / phasing drag on the <b>FX &amp; hedging</b> tab.</div>
+    </div>
+    <div class="panel">
+      <h2>What moves it most
+        <span class="seg"><button id="mrev" class="on" onclick="setMetric('rev')">Revenue</button><button id="meb" onclick="setMetric('eb')">EBITDA</button></span>
+      </h2>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px">Swing in FY30 <span id="metricLbl">revenue</span> from flexing each lever within a plausible range. <span style="color:#2E7D32;font-weight:bold">■ green</span> = a higher input lifts it; <span style="color:#B23A3A;font-weight:bold">■ red</span> = a higher input lowers it.</div>
+      <div id="tornado"></div>
+      <div class="note" id="r_note"></div>
+    </div>
+  </div>
+</div></div></section>
+
+<section id="p3" style="display:none">
+<div class="stats">
+  <div class="stat"><button class="info" onclick="openInfo('fixedvar')">&#9432;</button><div class="n" style="color:var(--red)" id="c_var">~10%</div><div class="l">Variable with volume (cost of sales)</div></div>
+  <div class="stat"><button class="info" onclick="openInfo('fixedvar')">&#9432;</button><div class="n" id="c_fix">~90%</div><div class="l">Fixed / committed cost base</div></div>
+  <div class="stat"><button class="info" onclick="openInfo('leverage')">&#9432;</button><div class="n" id="c_lev">8.6x</div><div class="l">EBITDA elasticity to revenue</div></div>
+  <div class="stat"><button class="info" onclick="openInfo('gm')">&#9432;</button><div class="n" id="c_inc">~90%</div><div class="l">Margin on each retained &pound;1 ARR</div></div>
+</div>
+<div class="grid">
+  <div>
+    <div class="panel">
+      <h2>FY25 cost structure <span class="tag a">est. except tagged</span></h2>
+      <table><thead><tr><th>Cost bucket</th><th>&pound;m</th><th>% rev</th><th>Type</th></tr></thead><tbody id="costT"></tbody></table>
+      <div class="note">Disclosed: cost of sales &pound;2.37m, AWS/platform &pound;1.05m (fell YoY vs +25% revenue), capitalised development &pound;1.77m, staff cost &pound;13.4m (eng &amp; prof. services 75 heads). Product vs service split is estimated.</div>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <h2>Retention investment (edit me) <span class="tag a">estimate</span></h2>
+      <div class="ctrl"><label>Customer success &amp; service spend (% of ARR) <button class="info2" onclick="openInfo('csspend')">&#9432;</button><b id="vCS">10%</b></label><input type="range" id="CS" min="5" max="18" step="0.5" value="10"></div>
+      <div class="ctrl"><label>Product / R&amp;D spend (% of revenue) <button class="info2" onclick="openInfo('rdspend')">&#9432;</button><b id="vRD">24%</b></label><input type="range" id="RD" min="15" max="35" step="1" value="24"></div>
+      <div class="ctrl"><label>Retention response (NRR pp per +1pp of invest/rev) <button class="info2" onclick="openInfo('elast')">&#9432;</button><b id="vEL">0.6</b></label><input type="range" id="EL" min="0" max="1.5" step="0.1" value="0.6"></div>
+      <button class="reset" onclick="reset3()">Reset</button>
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <h2>Only ~10% of revenue is truly variable</h2>
+      <div class="split" id="splitBar"></div>
+      <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px">Of every &pound;1 of revenue: variable cost (cost of sales), fixed/committed opex, operating profit.</div>
+      <h3 class="sub">The retention trade-off &mdash; invest vs harvest</h3>
+      <table><tbody id="tradeT"></tbody></table>
+      <div id="verdict" class="verdict"></div>
+      <div class="note">Retention (NRR) was the #1 revenue lever on tab 2. Product &amp; customer-success spend are almost entirely <b>fixed</b>, so a modest increase barely dents margin but defends the compounding base. Illustrative only.</div>
+    </div>
+  </div>
+</div>
+</section>
+<section id="p4" style="display:none">
+<div class="grid2">
+  <div class="panel">
+    <h2>IAS 38 &mdash; capitalised development <button class="info2" onclick="openInfo('ias38')">&#9432;</button></h2>
+    <div style="font-size:12.5px;color:var(--text);line-height:1.55">Development spend meeting IAS 38 criteria is <b>capitalised as an intangible asset</b> and amortised over its useful life, instead of being expensed as incurred.<br><br><b>PCI Pal FY25:</b> &pound;1.77m of internal development capitalised (FY24 &pound;1.83m); amortisation ~&pound;1.3&ndash;1.5m/yr.<br><br><b>Impact:</b> lifts EBITDA and adjusted profit (the spend goes to the balance sheet, not the P&amp;L), builds the intangible asset, and is the main reason profit and cash diverge &mdash; the ~&pound;1.8m/yr is real cash out that never touches EBITDA.</div>
+  </div>
+  <div class="panel">
+    <h2>IFRS 15 &mdash; revenue &amp; contract costs <button class="info2" onclick="openInfo('ifrs15')">&#9432;</button></h2>
+    <div style="font-size:12.5px;color:var(--text);line-height:1.55">Revenue is recognised as the service is delivered: <b>recurring SaaS fees over the contract term</b> (91% of revenue); one-off set-up / professional-services fees at a <b>point in time</b>. Upfront billings sit as <b>deferred income</b> until earned.<br><br><b>Costs to obtain a contract</b> (sales commission) are capitalised and amortised over the customer life &mdash; PCI Pal uses <b>48 months</b>.<br><br><b>PCI Pal FY25:</b> deferred income &pound;13.5m; contract-cost asset &pound;2.22m; &pound;1.248m commission added in the year.</div>
+  </div>
+</div>
+<div class="grid" style="margin-top:16px;grid-template-columns:1fr 1fr">
+  <div class="panel">
+    <h2>Summarised P&amp;L (&pound;m) <button class="info2" onclick="openInfo('pnl')">&#9432;</button></h2>
+    <table><thead><tr><th>&pound;m</th><th>FY25 actual</th><th>FY26 modelled</th></tr></thead><tbody id="plT"></tbody></table>
+  </div>
+  <div class="panel">
+    <h2>Summarised balance sheet (&pound;m) <button class="info2" onclick="openInfo('bs')">&#9432;</button></h2>
+    <table><thead><tr><th>&pound;m</th><th>FY25 actual</th><th>FY26 modelled</th></tr></thead><tbody id="bsT"></tbody></table>
+    <div id="balchk" style="margin-top:8px;font-size:13px;font-weight:bold"></div>
+  </div>
+</div>
+<div class="note" style="margin-top:12px">FY25 actual = reported figures (revenue &pound;22.48m; operating loss &pound;0.21m; net liabilities &pound;1.17m). FY26 modelled is year 1 of the 5-year model (tab 2), driven live by your assumptions; revenue and adjusted EBITDA tie to that model. IAS 38 and IFRS 15 lines roll forward on their disclosed ratios. Cash is the balancing item, so the balance sheet reconciles on every change. The FY26 revenue line also reflects the FX / timing drag set on <b>tab 5</b>. Illustrative.</div>
+</section>
+<section id="p5" style="display:none">
+<div class="panel">
+  <h2>FX exposure &amp; hedging &mdash; what the FY25 accounts disclose <button class="info2" onclick="openInfo('hedging')">&#9432;</button></h2>
+  <div class="grid2">
+    <div>
+      <table><thead><tr><th>&pound; / FX fact</th><th>FY25 disclosure</th></tr></thead><tbody>
+        <tr><td class="lab">Revenue currencies</td><td>GBP, USD, CAD, EUR, AUD; ~35% USD-exposed</td></tr>
+        <tr><td class="lab">Forward FX contracts</td><td style="font-weight:bold;color:var(--red)">None &mdash; nil (2024: nil)</td></tr>
+        <tr><td class="lab">Other derivatives</td><td style="font-weight:bold;color:var(--red)">None held</td></tr>
+        <tr><td class="lab">FX risk policy</td><td>Natural / operational hedge only: match USD receipts to USD costs first</td></tr>
+        <tr><td class="lab">FX loss in P&amp;L (FY25)</td><td>&pound;0.18m (2024: &pound;0.05m) &mdash; up ~3.5&times;</td></tr>
+        <tr><td class="lab">USD cash held</td><td>$2.16m (&pound;1.58m of &pound;1.76m total FX cash)</td></tr>
+        <tr><td class="lab">Sensitivity analysis</td><td>None provided &mdash; risk deemed &ldquo;moderate&rdquo;</td></tr>
+        <tr><td class="lab">GBP/USD move FY25&rarr;26</td><td>Pound +~7.5% in 2025 (avg ~1.32, high 1.37+) &mdash; a headwind on USD revenue</td></tr>
+      </tbody></table>
+    </div>
+    <div class="verdict" style="align-self:start">
+      <b>How sophisticated is the hedging programme? It isn&rsquo;t one.</b><br>
+      PCI Pal runs <b>no financial hedging</b> &mdash; zero forwards, options or derivatives &mdash; relying solely on a natural hedge (USD costs partly offsetting USD revenue). With ~35% of revenue in USD, a June year-end, and <b>no</b> instruments, reported revenue and net cash are fully exposed to spot GBP/USD. That is exactly what caused the FY26 revenue guide-down as sterling strengthened, and it is why they don&rsquo;t publish an FX sensitivity.<br><br>
+      <b>Question to ask:</b> &ldquo;With ~35% USD revenue and no hedging, how are you thinking about protecting reported revenue and covenant headroom against sterling strength &mdash; is a rolling forward programme on the table, and what governance / Board appetite sits behind that call?&rdquo; <span style="color:var(--muted)">(Your 24-month USD hedge delivering six-figure gains is a direct, ownable answer.)</span>
+    </div>
+  </div>
+  <div class="note">Source: FY25 Annual Report, note 21 (Financial risk management &amp; financial instruments) &mdash; &ldquo;No forward foreign exchange contracts were entered into during the period (2024: nil)&hellip; hedging and risk management is not deemed necessary.&rdquo; Board reverse stress test flags adverse FX + new-sales timing as the key sensitivities to net cash and covenant headroom.</div>
+</div>
+<div class="panel" style="margin-top:16px">
+  <h2>FX gains / (losses) in the P&amp;L &mdash; last 5 years <button class="info2" onclick="openInfo('fxhist')">&#9432;</button></h2>
+  <div id="fxChart"></div>
+  <div class="grid2" style="margin-top:6px">
+    <table><thead><tr><th>&pound;000s</th><th>FY21</th><th>FY22</th><th>FY23</th><th>FY24</th><th>FY25</th></tr></thead><tbody id="fxTbl"></tbody></table>
+    <div class="verdict" id="fxHistNote" style="align-self:start"></div>
+  </div>
+  <div class="note">Source: PCI-Pal PLC Annual Reports FY22&ndash;FY25 &mdash; &ldquo;Unrealised foreign exchange gains/(losses) on intercompany trading balances&rdquo; / exchange movements charged to the P&amp;L (FY21 from the FY22 segmental reconciliation). Positive = gain to the P&amp;L, negative = loss. Excludes the currency-translation reserve (OCI) on net overseas investment.</div>
+</div>
+<div class="panel" style="margin-top:16px">
+  <h2>Base case vs public guidance &mdash; FX / timing bridge <button class="info2" onclick="openInfo('guidance')">&#9432;</button></h2>
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 12px;padding:9px 12px;background:#EEF3FB;border-radius:8px">
+    <b style="font-size:12.5px;color:var(--navy)">FY26 FX / timing revenue drag</b>
+    <button class="info2" onclick="openInfo('fxdrag')">&#9432;</button>
+    <input type="range" id="a_fxDrag" min="0" max="18" step="0.5" value="0" oninput="$('a_fxDragN').value=this.value;calc4()" style="flex:1;min-width:140px">
+    <input type="number" id="a_fxDragN" min="0" max="18" step="0.5" value="0" oninput="$('a_fxDrag').value=this.value;calc4()" style="width:64px">
+    <span style="font-size:12px;color:var(--muted)">%</span>
+    <button class="reset" style="margin:0" onclick="$('a_fxDrag').value=0;$('a_fxDragN').value=0;calc4()">Underlying view</button>
+  </div>
+  <div class="note" id="fxRead" style="margin-top:0;margin-bottom:10px"></div>
+  <table><thead><tr><th>Metric</th><th id="guideCol">Model FY26 (base)</th><th>PCI Pal guidance</th><th>Alignment</th></tr></thead><tbody id="guideT"></tbody></table>
+  <div class="note">Guidance per PCI Pal H1 FY26 trading update (Jan 2026): FY26 revenue &pound;23.5&ndash;24.0m (below the prior ~&pound;25.5m consensus, due to a weaker US dollar and timing of new-business wins); ARR / CARR in line with management expectations; long-term organic ARR growth 18&ndash;20% through FY27. The model&rsquo;s ARR path and the ~&pound;50m FY30 ambition align; its mechanical revenue (ARR &times; 1.17) sits above the FY26 revenue guidance because it excludes the flagged FX and timing drag. Set the drag to <b>0%</b> for the underlying / constant-currency view; step it up (~<b>12%</b>) to land inside the reported FY26 guidance range. Changing it flows through to the P&amp;L on tab 4.</div>
+</div>
+</section>
+
+</div>
+
+<div class="ov" id="ov" onclick="if(event.target===this)closeInfo()"><div class="ovcard">
+  <button class="ovx" onclick="closeInfo()">&times;</button>
+  <h3 id="ov_t"></h3><div class="ovd" id="ov_d"></div>
+  <table class="bt" id="ov_b"></table>
+  <div class="ovnote" id="ov_n"></div>
+</div></div>
+
+<script>
+var $=function(id){return document.getElementById(id);};
+function money(v){return "£"+Math.round(v/1000)+"k";}
+function m1(v){return "£"+v.toFixed(1)+"m";}
+function show(n){[1,2,3,4,5].forEach(function(i){$("p"+i).style.display=n==i?"":"none";$("t"+i).classList.toggle("on",n==i);});}
+
+/* ---- benchmark ratings & glossary ---- */
+function ratingOf(k,v){
+ if(k==="payback")return v<12?{w:"Great",c:"g"}:v<18?{w:"Good",c:"g"}:v<24?{w:"Average",c:"a"}:{w:"Sub-optimal",c:"r"};
+ if(k==="ltvcac")return v<1?{w:"Destroying value",c:"r"}:v<3?{w:"Sub-optimal",c:"r"}:v<5?{w:"Healthy",c:"g"}:{w:"Great (check spend)",c:"a"};
+ if(k==="growth")return v>40?{w:"Elite",c:"g"}:v>=20?{w:"Strong",c:"g"}:v>=10?{w:"Solid at scale",c:"a"}:{w:"Slowing",c:"r"};
+ if(k==="margin")return v<10?{w:"Early / investing",c:"a"}:v<20?{w:"Scaling",c:"a"}:v<30?{w:"Healthy",c:"g"}:{w:"Best-in-class",c:"g"};
+ return null;}
+function setRate(id,k,v){var r=ratingOf(k,v),e=$(id);if(!r){e.textContent="";return;}e.textContent=r.w;e.className="rate "+r.c;}
+var INFO={
+ payback:{t:"CAC payback (months)",d:"Months of gross profit needed to recoup the cost of winning a customer. Lower is better.",b:[["Under 12 months","Great","g"],["12–18 months","Good","g"],["18–24 months","Average","a"],["Over 24 months","Sub-optimal","r"]],n:"SaaS rule of thumb: <12 elite, <18 healthy. PCI Pal's partner model runs ~12–18 fully-loaded, with a ~6-month commission-only floor."},
+ ltvcac:{t:"LTV / CAC",d:"Lifetime gross-profit value of a customer divided by the cost to acquire them. Higher is better — but a very high ratio can mean you are under-investing in growth.",b:[["Below 1x","Destroying value","r"],["1–3x","Sub-optimal","r"],["3–5x","Healthy (target)","g"],["Above 5x","Great, or under-spending","a"]],n:"3x is the classic benchmark; 3–5x is the sweet spot. ~3.3x here is solidly healthy — the channel keeps CAC low."},
+ cac:{t:"CAC per logo",d:"Fully-loaded cost to win one new customer: sales & marketing attributable to new business ÷ new logos won.",b:[],n:"No universal benchmark — judge it against ACV and payback. Partner-sourced deals are far cheaper to win than direct, but smaller."},
+ floor:{t:"Commission-only payback",d:"Payback calculated using only the disclosed £1.248m of IFRS 15 sales commission — the theoretical minimum CAC before marketing and salaries.",b:[],n:"A useful floor. PCI Pal's disclosed commission implies ~6 months; the true, fully-loaded payback is higher."},
+ nrr:{t:"Net revenue retention (NRR)",d:"Revenue from the existing customer base a year later, after upsell and churn. Above 100% means the base grows on its own.",b:[["Below 100%","Leaky","r"],["100–105%","OK","a"],["105–110%","Good","g"],["Above 110%","Best-in-class","g"]],n:"PCI Pal is 104% (CMD target >110%). Listed-SaaS median is ~105–110%; the best compounders run 115%+."},
+ grr:{t:"Gross revenue retention (GRR)",d:"% of recurring revenue kept excluding any upsell (100% − churn). The purest measure of stickiness.",b:[["Below 85%","Poor","r"],["85–90%","Average","a"],["90–95%","Good","g"],["Above 95%","Excellent","g"]],n:"PCI Pal is 95% — very sticky, because compliance is mandatory and switching is disruptive."},
+ gm:{t:"Gross margin",d:"Revenue less the direct cost of delivery, as a % of revenue. High gross margin is what creates operating leverage.",b:[["Below 70%","Low for SaaS","r"],["70–80%","Average","a"],["80–90%","Good","g"],["Above 90%","Excellent","g"]],n:"PCI Pal is ~90% — top-tier, thanks to the multi-tenant cloud platform."},
+ rule40:{t:"Rule of 40",d:"Revenue growth % + profit (EBITDA) margin %. A quick single-number SaaS health check.",b:[["Below 40","Below the bar","a"],["40–50","Good","g"],["Above 50","Great","g"]],n:"PCI Pal is ~35 and rising; the CMD target is to reach 40 within three years."},
+ rev5:{t:"FY30 revenue",d:"Modelled year-5 revenue from the driver build (opening ARR × NRR + new-logo ARR, converted to revenue).",b:[],n:"~£51m at base &mdash; consistent with management's stated ambition of ~£50m revenue within five years."},
+ growth:{t:"Revenue growth (CAGR)",d:"Compound annual revenue growth over the five years. The right benchmark depends on scale and stage.",b:[["Above 40%","Elite (early stage)","g"],["20–40%","Strong","g"],["10–20%","Solid at scale","a"],["Below 10%","Slowing","r"]],n:"~18% in the base — solid for a £20m+ SaaS; PCI Pal guides to 18–20% ARR growth."},
+ margin:{t:"EBITDA margin",d:"Adjusted EBITDA ÷ revenue. In SaaS this rises with scale as fixed costs are spread over more revenue.",b:[["Below 10%","Early / investing","a"],["10–20%","Scaling","a"],["20–30%","Healthy","g"],["Above 30%","Best-in-class","g"]],n:"PCI Pal is ~10% today; the base model reaches ~22% by FY30 as operating leverage plays out."},
+ fixedvar:{t:"Fixed vs variable cost",d:"Variable costs scale with volume/usage; fixed (committed) costs do not. A high fixed share combined with high gross margin produces strong operating leverage.",b:[],n:"Only ~10% of PCI Pal revenue (cost of sales) is truly variable; ~90% of the cost base is fixed — which is why retained ARR drops through at ~90% margin."},
+ leverage:{t:"Operating leverage (EBITDA elasticity)",d:"How much EBITDA moves for a 1% change in revenue. High elasticity = a mostly-fixed cost base plus high gross margin.",b:[],n:"~8.6x here: a 1% revenue change swings EBITDA ~8.6%, because ~90% of costs are fixed. This is the core of the investment case."},
+ logos:{t:"New logos won per year",d:"Net-new customers acquired in a year. Drives new-logo ARR and total acquisition cost.",b:[],n:"~120–160 estimated (not disclosed). More logos = more growth but more S&M and commission."},newarr:{t:"New-logo ARR added",d:"Total new annual recurring revenue from new customers in the year, split partner/direct by the shares below.",b:[],n:"~£3.2m in FY25 (our estimate of gross new-logo ARR)."},pmix:{t:"Partner share of new logos (volume)",d:"Percentage of new customers won through channel partners rather than direct sales.",b:[],n:"PCI Pal: 82% of new contracts by volume are partner-sourced — low CAC, but smaller deals."},pmixval:{t:"Partner share of new-logo value",d:"Percentage of new-logo ARR value that is partner-sourced. Lower than the volume share, which is what makes partner deals smaller on average.",b:[],n:"PCI Pal: 68% by value vs 82% by volume — the 14pt gap implies partner deals are ~40% smaller ACV than direct."},sm:{t:"Total sales & marketing spend",d:"Annual S&M cost — the denominator of CAC. Mostly fixed, with a variable commission element.",b:[],n:"Estimated ~£4.5–5m; the disclosed variable piece is £1.25m of IFRS 15 sales commission."},smnew:{t:"% of S&M on winning new logos",d:"Share of S&M attributable to acquiring new customers vs retaining/expanding the base. Sets the CAC numerator.",b:[],n:"Estimated ~65% new / 35% retention — an assumption."},directspend:{t:"Share of acquisition spend on direct",d:"How much new-business S&M goes to the higher-touch direct channel vs partners. Direct wins fewer, bigger deals at higher CAC.",b:[],n:"Assumed ~45% to direct despite direct being only ~18% of logos — direct is more sales-intensive."},pRev:{t:"Partner revenue share ceded",d:"The % of revenue on partner-sourced deals paid away to the partner. It reduces PCI Pal’s NET revenue, so it behaves like a cost of sale (COGS) — it lowers gross margin and the net ARPA the company keeps.",b:[],n:"Assumed ~15% (not disclosed). This is why partner deals — though cheap to win — carry lower margin than direct; it is the real cost of the channel."},life:{t:"Customer life (years)",d:"Average years a customer stays. Multiplies annual gross profit into lifetime value (LTV).",b:[],n:"Defaults to 4 years — PCI Pal’s own commission-amortisation period. 5% churn implies ~20 years, so 4 is deliberately conservative."},openarr:{t:"Opening ARR (FY25)",d:"The disclosed FY25 year-end ARR — the installed base the 5-year model compounds from.",b:[],n:"£19.26m, reported."},logog:{t:"Logo growth per year",d:"Annual growth in the number of new logos won — reflects added sales capacity and demand scaling.",b:[],n:"Assumed ~5%/yr."},pacv:{t:"Partner deal ACV",d:"Average annual contract value of a partner-sourced deal. Smaller than direct.",b:[],n:"Estimated ~£19k, derived from the 82%/68% volume/value split."},dacv:{t:"Direct deal ACV",d:"Average annual contract value of a direct (enterprise) deal — larger and higher-touch.",b:[],n:"Estimated ~£41k, ~2x partner ACV."},priceg:{t:"Annual price change",d:"Yearly change in deal size from pricing actions, inflation and upsell captured at point of sale.",b:[],n:"Assumed ~3%/yr."},mixdrift:{t:"Annual mix drift to direct",d:"How fast the new-logo mix shifts from partner toward direct each year (pp). Direct is richer ACV but higher CAC.",b:[],n:"Assumed ~2pp/yr toward direct — an illustrative strategic choice."},revfac:{t:"Revenue / ARR factor",d:"Ratio of total revenue to year-end ARR. It grosses ARR up for non-recurring revenue (one-off set-up and professional-services fees).",b:[],n:"FY25 = 22.48 / 19.26 = 1.17. Non-recurring is ~9% of revenue."},opex0:{t:"Opex base (FY25)",d:"The FY25 operating cost base. Revenue must outgrow this fixed base for margins to expand.",b:[],n:"~£19.3m underlying admin expenses."},opexg:{t:"Opex growth per year",d:"Annual growth in operating costs. Below revenue growth = margin expansion (operating leverage).",b:[],n:"Assumed ~12%/yr vs ~18% revenue growth, so margin rises over the plan."},csspend:{t:"Customer success & service spend",d:"Spend on retaining and expanding existing customers, as % of ARR. Almost entirely fixed; it defends NRR and GRR.",b:[],n:"Estimated ~10% of ARR (~£2m). Cutting it flatters near-term margin but erodes retention — the #1 revenue lever."},rdspend:{t:"Product / R&D spend",d:"Investment in the product roadmap, as % of revenue. Fixed cost; drives cross-sell and NRR over time. Part is capitalised under IAS 38.",b:[],n:"Estimated ~24% of revenue (~£5.5m); £1.77m was capitalised in FY25."},elast:{t:"Retention response (elasticity)",d:"Assumed uplift in NRR (pp) for each +1pp of retention investment as a share of revenue — the link between spend and retention.",b:[],n:"An assumption (not disclosed) — default 0.6. The key judgement in the invest-vs-harvest trade-off; flex it to test sensitivity."},
+ ias38:{t:"IAS 38 — Intangible assets (development)",d:"Development spend meeting IAS 38 criteria is capitalised as an intangible asset and amortised over its useful life, instead of being expensed as incurred.",b:[],n:"PCI Pal capitalised £1.77m of development in FY25 (amortising ~£1.3–1.5m/yr). It lifts EBITDA and adjusted profit, and is the main reason cash and profit diverge — the ~£1.8m/yr is real cash out that never touches EBITDA."},ifrs15:{t:"IFRS 15 — Revenue & contract costs",d:"Revenue is recognised as the service is delivered: recurring SaaS fees over the contract term; one-off set-up/PS fees at a point in time. Upfront billings sit as deferred income. Costs to obtain a contract (commission) are capitalised and amortised over the customer life.",b:[],n:"PCI Pal: deferred income £13.5m; contract-cost (commission) asset £2.22m amortised over 48 months; 91% of revenue is recurring."},pnl:{t:"Summarised P&L",d:"FY25 actual is the reported income statement; FY26 modelled is year 1 of the 5-year model (tab 2), driven by your assumptions. Revenue and adjusted EBITDA tie directly to that model.",b:[],n:"Modelled cash tax is ~nil near-term because £22.6m of carried-forward losses shield it."},bs:{t:"Summarised balance sheet",d:"FY25 actual is reported; FY26 modelled rolls each line forward on its disclosed ratio. Cash is derived as the balancing item, so assets always equal liabilities plus equity on any change.",b:[],n:"Net liabilities (negative equity) are normal here — they reflect £13.5m of deferred income (customer cash held in advance), not distress."},defincome:{t:"Deferred income (IFRS 15)",d:"Cash billed to customers in advance for services not yet delivered; held as a liability and released to revenue over the contract term.",b:[],n:"£13.5m at FY25 (~0.7× ARR). It funds working capital and grows with ARR in the model."},contractcost:{t:"Contract acquisition costs (IFRS 15)",d:"Sales commission paid to win a contract, capitalised as an asset and amortised over the customer life rather than expensed upfront.",b:[],n:"£2.22m asset at FY25; £1.248m added in the year; amortised over 48 months — PCI Pal’s implied ~4-year customer life."},
+ fxdrag:{t:"FY26 FX / timing revenue drag",d:"A haircut applied to the modelled FY26 revenue line to bridge the underlying (ARR-driven, constant-currency) view to PCI Pal’s reported FY26 revenue guidance. It captures two things management flagged: a stronger sterling translating ~35% USD revenue into fewer GBP, and the timing/phasing of new-business wins.",b:[["0%","Underlying / constant-currency view"],["~12%","Lands inside the £23.5–24.0m reported guide"]],n:"Only the revenue line is dragged — ARR growth is left intact because the contracted book still grows ~20%; the gap is a translation/phasing effect, not a demand problem. EBITDA falls by roughly the gross-margin portion of the drop; PCI Pal’s USD cost base is a partial natural cushion, so the true EBITDA hit is a little smaller."},
+ fxhist:{t:"FX gains / (losses) in the P&L — 5-year history",d:"The foreign-exchange gain or loss charged to PCI Pal’s income statement each year (chiefly unrealised FX on intercompany trading balances, plus realised exchange movements). Positive bars are gains that lifted the result; negative bars are losses. The navy line is the running cumulative total.",b:[["FY21","(550) loss"],["FY22","832 gain"],["FY23","(330) loss"],["FY24","(53) loss"],["FY25","(184) loss"],["Cumulative","≈ (285) — a net £0.29m loss over 5 years"]],n:"This is the P&L line only — it excludes the currency-translation reserve (OCI) on retranslating overseas net assets. The swing (a £0.55m loss to a £0.83m gain and back) shows how a ~35% USD, unhedged revenue base injects real volatility into reported profit."},
+ hedging:{t:"FX exposure & hedging",d:"How PCI Pal manages foreign-currency risk, per the FY25 Annual Report note 21.",b:[["USD revenue","~35% of Group revenue"],["Forwards / derivatives","None — nil (2024: nil)"],["Policy","Natural hedge: match USD receipts to USD costs"],["FX loss FY25","£0.18m (2024: £0.05m)"]],n:"There is no financial hedging programme — no forwards, options or other derivatives — so reported revenue and net cash are fully exposed to spot GBP/USD. That exposure drove the FY26 revenue guide-down as sterling strengthened. A strong interview question: how sophisticated is (or should be) the hedging programme, and what Board appetite sits behind it?"},
+ guidance:{t:"Base case vs public guidance",d:"Compares the model’s FY26 base outputs to PCI Pal’s disclosed targets.",b:[],n:"H1 FY26 update (Jan 2026): FY26 revenue guided £23.5–24.0m (weaker USD + timing), ARR/CARR in line, long-term ARR growth 18–20% through FY27; CMD ambition ~£50m revenue in 5 years and Rule of 40 within 3 years. The model aligns on ARR (~20%) and the £50m FY30 path; FY26 revenue is above guidance because it omits the FX/timing drag."}
+};
+function openInfo(k){var i=INFO[k];if(!i)return;$("ov_t").textContent=i.t;$("ov_d").innerHTML=i.d;
+ $("ov_b").innerHTML=i.b.length?("<tr><td class='lab'>Benchmark</td><td>Rating</td></tr>"+i.b.map(function(r){return "<tr><td>"+r[0]+"</td><td class='"+r[2]+"'>"+r[1]+"</td></tr>";}).join("")):"";
+ $("ov_b").style.display=i.b.length?"":"none";
+ $("ov_n").innerHTML="<b>PCI Pal:</b> "+i.n;$("ov").classList.add("on");}
+function closeInfo(){$("ov").classList.remove("on");}
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeInfo();});
+
+/* ---------- PAGE 1 ---------- */
+var D1=["N","ARR","PV","PX","SM","SN","DS","PR","GM","LF"];
+var base1={N:140,ARR:3.2,PV:82,PX:68,SM:4.8,SN:65,DS:45,PR:15,GM:90,LF:4};
+function reset1(){D1.forEach(function(k){$(k).value=base1[k];});calc1();}
+D1.forEach(function(k){$(k).addEventListener("input",calc1);});
+function calc1(){
+  var N=+$("N").value,ARR=+$("ARR").value*1e6,PV=+$("PV").value/100,PX=+$("PX").value/100,SM=+$("SM").value*1e6,
+    SN=+$("SN").value/100,DS=+$("DS").value/100,PR=+$("PR").value/100,GM=+$("GM").value/100,LF=+$("LF").value;
+  $("vN").textContent=N;$("vARR").textContent=(+$("ARR").value).toFixed(1);$("vPV").textContent=Math.round(PV*100)+"%";
+  $("vPX").textContent=Math.round(PX*100)+"%";$("vSM").textContent=(+$("SM").value).toFixed(1);$("vSN").textContent=Math.round(SN*100)+"%";
+  $("vDS").textContent=Math.round(DS*100)+"%";$("vPR").textContent=Math.round(PR*100)+"%";$("vGM").textContent=Math.round(GM*100)+"%";$("vLF").textContent=LF;
+  var pL=N*PV,dL=N*(1-PV),pA=ARR*PX,dA=ARR*(1-PX),pACV=pA/pL,dACV=dA/dL,nb=SM*SN;
+  var cacP=nb*(1-DS)/pL,cacD=nb*DS/dL,cacB=nb/N,pNet=pACV*(1-PR),dNet=dACV,netB=(pA*(1-PR)+dA)/N;
+  var payP=cacP/(pNet*GM)*12,payD=cacD/(dNet*GM)*12,payB=cacB/(netB*GM)*12;
+  var ltvP=pNet*GM*LF,ltvD=dNet*GM*LF,ltvB=netB*GM*LF,lcP=ltvP/cacP,lcD=ltvD/cacD,lcB=ltvB/cacB;
+  var floor=1.248e6/N,payFloor=floor/(netB*GM)*12;
+  $("oPay").textContent=payB.toFixed(0)+" mo";$("oLC").textContent=lcB.toFixed(1)+"x";$("oCAC").textContent=money(cacB);$("oFloor").textContent=payFloor.toFixed(0)+" mo";
+  setRate("oPay_r","payback",payB);setRate("oLC_r","ltvcac",lcB);
+  var rows=[["New logos / year",Math.round(pL),Math.round(dL),N],["ARPA (deal ACV)",money(pACV),money(dACV),money(ARR/N)],
+    ["Net ARPA to PCI Pal",money(pNet),money(dNet),money(netB)],["CAC per logo",money(cacP),money(cacD),money(cacB)],
+    ["CAC payback (months)",payP.toFixed(0),payD.toFixed(0),payB.toFixed(0)],["LTV per customer",money(ltvP),money(ltvD),money(ltvB)],
+    ["LTV / CAC",lcP.toFixed(1)+"x",lcD.toFixed(1)+"x",lcB.toFixed(1)+"x"]];
+  $("tbody").innerHTML=rows.map(function(r){return "<tr><td class='lab'>"+r[0]+"</td><td>"+r[1]+"</td><td>"+r[2]+"</td><td><b>"+r[3]+"</b></td></tr>";}).join("");
+  var bp=[["Partner",payP],["Direct",payD],["Blended",payB]],mxp=Math.max.apply(null,[30].concat(bp.map(function(b){return b[1];})));
+  $("barsPay").innerHTML=bp.map(function(b,i){return "<div class='barrow'><span class='k'>"+b[0]+"</span><div class='bar "+(i==2?"top":"")+"' style='width:"+Math.min(100,b[1]/mxp*100)+"%'></div><span class='barval'>"+b[1].toFixed(0)+" mo</span></div>";}).join("");
+  var bl=[["Partner",lcP],["Direct",lcD],["Blended",lcB]],mxl=Math.max.apply(null,[6].concat(bl.map(function(b){return b[1];})));
+  $("barsLC").innerHTML=bl.map(function(b,i){return "<div class='barrow'><span class='k'>"+b[0]+"</span><div class='bar "+(i==2?"top":"")+"' style='width:"+Math.min(100,b[1]/mxl*100)+"%'></div><span class='barval'>"+b[1].toFixed(1)+"x</span></div>";}).join("");
+  var ins=lcP>lcD?"Partner deals win on <b>LTV/CAC</b> &mdash; smaller ("+money(pACV)+" vs "+money(dACV)+" ACV) but far cheaper to acquire. Direct deals are bigger in absolute LTV but pricier to win.":"Direct deals currently out-earn partner on LTV/CAC at these settings.";
+  $("note").innerHTML="<b>Read:</b> "+ins+"<br><br><b>Disclosed floor:</b> the &pound;1.248m IFRS 15 commission implies commission-only CAC of "+money(floor)+"/logo (~"+payFloor.toFixed(0)+"-mo payback). Fully-loaded blended payback ~"+payB.toFixed(0)+" months, LTV/CAC ~"+lcB.toFixed(1)+"x.";
+}
+
+/* ---------- PAGE 2 ---------- */
+var A=[
+ ["grp","Volume & new business"],["openARR","Opening ARR &mdash; FY25 (£m)",19.26,"disclosed"],["N0","New logos won &mdash; year 1",140,""],["logoG","Logo growth per year (%)",5,""],
+ ["grp","Price"],["pACV","Partner deal ACV (£k)",19.0,""],["dACV","Direct deal ACV (£k)",40.5,""],["priceG","Annual price change (%)",3,""],
+ ["grp","Mix (partner vs direct)"],["pShare0","Partner share of new logos, yr1 (%)",82,""],["mixDrift","Annual mix drift to direct (pp/yr)",2,""],["pRev","Partner revenue share ceded (%)",15,""],
+ ["grp","Retention"],["nrr","Net revenue retention &mdash; NRR (%)",104,""],
+ ["grp","Conversion & profitability"],["revFac","Revenue / ARR factor",1.17,""],["gm","Gross margin (%)",90,""],["opex0","Opex base &mdash; FY25 (£m)",19.3,""],["opexG","Opex growth per year (%)",12,""]
+];
+var T2INFO={openARR:"openarr",N0:"logos",logoG:"logog",pACV:"pacv",dACV:"dacv",priceG:"priceg",pShare0:"pmix",mixDrift:"mixdrift",pRev:"pRev",nrr:"nrr",revFac:"revfac",gm:"gm",opex0:"opex0",opexG:"opexg"};
+(function(){var h="";A.forEach(function(r){if(r[0]==="grp"){h+="<tr class='grp'><td colspan='3'>"+r[1]+"</td></tr>";}
+ else{var ro=r[0]==="openARR"?"readonly style='background:#EEF3FB'":"";var ib=T2INFO[r[0]]?(" <button class='info2' onclick=\"openInfo('"+T2INFO[r[0]]+"')\">&#9432;</button>"):"";
+ h+="<tr><td class='lab'>"+r[1]+ib+"</td><td><input type='number' id='a_"+r[0]+"' value='"+r[2]+"' step='0.1' "+ro+"></td><td style='color:var(--muted);font-size:11px'>"+(r[3]||"")+"</td></tr>";}});
+ $("asmp").getElementsByTagName("tbody")[0].innerHTML=h;
+ A.forEach(function(r){if(r[0]!=="grp")$("a_"+r[0]).addEventListener("input",calc2);});})();
+function reset2(){A.forEach(function(r){if(r[0]!=="grp")$("a_"+r[0]).value=r[2];});calc2();}
+function readI(){var g=function(k){return +$("a_"+k).value;};return{
+ openARR:g("openARR"),N0:g("N0"),logoG:g("logoG")/100,pACV:g("pACV")*1000,dACV:g("dACV")*1000,priceG:g("priceG")/100,
+ pShare0:g("pShare0")/100,mixDrift:g("mixDrift")/100,pRev:g("pRev")/100,nrr:g("nrr")/100,revFac:g("revFac"),
+ gm:g("gm")/100,opex0:g("opex0"),opexG:g("opexG")/100};}
+function model(I){var prev=I.openARR,arr=[],rev=[],eb=[],nl=[];
+ for(var t=1;t<=5;t++){var logos=I.N0*Math.pow(1+I.logoG,t-1);var pShare=Math.max(0,Math.min(1,I.pShare0-I.mixDrift*t));
+  var pAcv=(I.pACV/1e6)*Math.pow(1+I.priceG,t),dAcv=(I.dACV/1e6)*Math.pow(1+I.priceG,t);
+  var netNew=pShare*pAcv*(1-I.pRev)+(1-pShare)*dAcv,newARR=logos*netNew,closing=prev*I.nrr+newARR;
+  var revenue=closing*I.revFac,ebitda=revenue*I.gm-I.opex0*Math.pow(1+I.opexG,t);
+  arr.push(closing);rev.push(revenue);eb.push(ebitda);nl.push(newARR);prev=closing;}
+ return{arr:arr,rev:rev,eb:eb,nl:nl,rev5:rev[4],eb5:eb[4]};}
+var METRIC="rev";
+function setMetric(m){METRIC=m;$("mrev").classList.toggle("on",m==="rev");$("meb").classList.toggle("on",m==="eb");$("metricLbl").textContent=m==="rev"?"revenue":"EBITDA";calc2();}
+var LEV=[{k:"nrr",label:"Retention (NRR)",kind:"abs",d:0.03,rev:true},{k:"N0",label:"New logos / year",kind:"pct",d:0.15,rev:true},
+ {k:"logoG",label:"Logo growth rate",kind:"abs",d:0.03,rev:true},{k:"priceG",label:"Price change / year",kind:"abs",d:0.02,rev:true},
+ {k:"pShare0",label:"Partner/direct mix",kind:"abs",d:0.10,rev:true},{k:"dACV",label:"Direct deal size (ACV)",kind:"pct",d:0.15,rev:true},
+ {k:"pRev",label:"Partner revenue share",kind:"abs",d:0.05,rev:true},{k:"gm",label:"Gross margin",kind:"abs",d:0.03,rev:false},{k:"opexG",label:"Opex growth",kind:"abs",d:0.03,rev:false}];
+function clone(o){var n={};for(var k in o)n[k]=o[k];return n;}
+function calc2(){
+  var I=readI(),m=model(I),key=METRIC==="rev"?"rev5":"eb5";
+  $("r_rev5").textContent=m1(m.rev5);$("r_arr5").textContent=m1(m.arr[4]);
+  var cagr=(Math.pow(m.rev5/22.48,1/5)-1)*100;
+  $("r_cagr").textContent=cagr.toFixed(1)+"%";setRate("r_cagr_r","growth",cagr);
+  var ebm=m.eb5/m.rev5*100;$("r_eb5").textContent=m1(m.eb5)+" · "+ebm.toFixed(0)+"%";setRate("r_eb5_r","margin",ebm);
+  var rows=[["Opening ARR",[I.openARR,m.arr[0],m.arr[1],m.arr[2],m.arr[3]]],["+ new-logo ARR",m.nl],["= Closing ARR",m.arr],["Revenue",m.rev],["EBITDA",m.eb],["EBITDA margin",m.eb.map(function(e,i){return e/m.rev[i];})]];
+  $("buildT").innerHTML=rows.map(function(r){var cells=r[1].map(function(v){return r[0]==="EBITDA margin"?(v*100).toFixed(0)+"%":v.toFixed(1);}).map(function(x){return "<td>"+x+"</td>";}).join("");return "<tr><td class='lab'>"+r[0]+"</td>"+cells+"</tr>";}).join("");
+  var g26mid=23.75,rev26=m.rev[0],diff=rev26-g26mid;
+  $("reconT").innerHTML="<tr class='grp'><td colspan='2'>FY26 reconciliation to market guidance</td></tr>"
+   +"<tr><td class='lab'>FY26 revenue &mdash; model (constant-FX)</td><td>"+m1(rev26)+"</td></tr>"
+   +"<tr><td class='lab'>less: FX / phasing (reconciling item)</td><td style='color:var(--red)'>("+m1(diff)+")</td></tr>"
+   +"<tr class='tot'><td>= FY26 revenue &mdash; guidance basis</td><td>"+m1(rev26-diff)+"</td></tr>"
+   +"<tr><td class='lab'>PCI Pal disclosed FY26 guidance</td><td>&pound;23.5&ndash;24.0m</td></tr>";
+  var levs=LEV.filter(function(l){return METRIC==="eb"?true:l.rev;});
+  var res=levs.map(function(l){var lo=clone(I),hi=clone(I);if(l.kind==="pct"){lo[l.k]=I[l.k]*(1-l.d);hi[l.k]=I[l.k]*(1+l.d);}else{lo[l.k]=I[l.k]-l.d;hi[l.k]=I[l.k]+l.d;}var vlo=model(lo)[key],vhi=model(hi)[key];return{label:l.label,swing:Math.abs(vhi-vlo),dir:(vhi-vlo)>=0?1:-1};});
+  res.sort(function(a,b){return b.swing-a.swing;});var mx=Math.max.apply(null,res.map(function(r){return r.swing;}));
+  $("tornado").innerHTML=res.map(function(r,i){var col=r.dir>0?"#2E7D32":"#B23A3A";return "<div class='barrow'><span class='k'>"+r.label+"</span><div class='bar' style='width:"+Math.max(3,r.swing/mx*100)+"%;background:"+col+(i===0?";outline:2px solid #1F3864;outline-offset:1px":"")+"'></div><span class='barval' style='color:"+col+"'>"+(r.dir>0?"+":"−")+m1(r.swing/2)+"</span></div>";}).join("");
+  var top=res[0];
+  $("r_note").innerHTML="<b>Biggest lever on FY30 "+(METRIC==="rev"?"revenue":"EBITDA")+":</b> "+top.label+" (±"+m1(top.swing/2)+" swing). "+(METRIC==="rev"?"Retention (NRR) dominates &mdash; it compounds on the whole base every year, ahead of new-logo volume, mix and price. Margin is a profit lever, not a revenue one &mdash; switch to EBITDA.":"Opex growth is the biggest <b>red</b> (inverse) lever after retention: with ~90% of the cost base fixed, cutting annual opex growth from 12% to 9% lifts FY30 EBITDA by ~&pound;4.3m (to ~&pound;16m), while +3pp cuts it to ~&pound;7m. Gross margin and NRR are the big green levers.");
+  calc4();
+}
+
+/* ---------- PAGE 3 ---------- */
+var COST=[
+ ["Cost of sales",2.37,"v","carrier/telephony, gateway, third-party"],
+ ["Product / R&D (engineering)",5.5,"f","salaried roadmap teams; +£1.77m capitalised"],
+ ["Platform / hosting (AWS)",1.4,"f","£1.05m AWS; fell YoY vs +25% revenue"],
+ ["Customer success & service",2.0,"s","steps with customer count"],
+ ["Sales & marketing",5.0,"m","£1.25m commission is variable"],
+ ["G&A / other",5.4,"f","leadership, finance, insurance, premises"]
+];
+var REV0=22.48;
+["CS","RD","EL"].forEach(function(k){$(k).addEventListener("input",calc3);});
+function reset3(){$("CS").value=10;$("RD").value=24;$("EL").value=0.6;calc3();}
+function fy30(nrr){return model({openARR:19.26,N0:140,logoG:.05,pACV:19000,dACV:40500,priceG:.03,pShare0:.82,mixDrift:.02,pRev:.15,nrr:nrr,revFac:1.17,gm:.90,opex0:19.3,opexG:.12});}
+function calc3(){
+  var pill={v:"<span class='pill pv'>Variable</span>",f:"<span class='pill pf'>Fixed</span>",s:"<span class='pill ps'>Semi-fixed</span>",m:"<span class='pill pm'>Mixed</span>"};
+  var opex=0;COST.forEach(function(c){if(c[0]!=="Cost of sales")opex+=c[1];});
+  var totalCost=opex+2.37;
+  $("costT").innerHTML=COST.map(function(c){return "<tr><td class='lab'>"+c[0]+"</td><td>"+c[1].toFixed(2)+"</td><td>"+(c[1]/REV0*100).toFixed(0)+"%</td><td>"+pill[c[2]]+" <span style='color:var(--muted);font-size:10.5px'>"+c[3]+"</span></td></tr>";}).join("")
+    +"<tr class='tot'><td>Total operating cost</td><td>"+totalCost.toFixed(2)+"</td><td>"+(totalCost/REV0*100).toFixed(0)+"%</td><td><span style='color:var(--muted);font-size:10.5px'>memo: +£1.77m dev capitalised</span></td></tr>";
+  var vP=2.37/REV0*100,fP=opex/REV0*100,prP=100-vP-fP;
+  $("splitBar").innerHTML="<div style='width:"+vP+"%;background:var(--red)'>"+vP.toFixed(0)+"% var</div><div style='width:"+fP+"%;background:var(--navy)'>"+fP.toFixed(0)+"% fixed</div><div style='width:"+Math.max(0,prP)+"%;background:var(--green)'>"+prP.toFixed(0)+"%</div>";
+  $("c_var").textContent="~"+vP.toFixed(0)+"%";$("c_fix").textContent="~"+fP.toFixed(0)+"%";
+  var cs=+$("CS").value,rd=+$("RD").value,el=+$("EL").value;
+  $("vCS").textContent=cs+"%";$("vRD").textContent=rd+"%";$("vEL").textContent=el.toFixed(1);
+  var arr0=19.26,csSpend=cs/100*arr0,rdSpend=rd/100*REV0,csSpend0=10/100*arr0,rdSpend0=24/100*REV0;
+  var invest=(csSpend+rdSpend)/REV0*100,invest0=(csSpend0+rdSpend0)/REV0*100,dInvestPP=invest-invest0;
+  var nrrImp=1.04+el*dInvestPP/100,dSpend=(csSpend+rdSpend)-(csSpend0+rdSpend0),marginPP=-dSpend/REV0*100;
+  var mBase=fy30(1.04),mNew=fy30(nrrImp),dRev5=mNew.rev5-mBase.rev5,cumRev=0;for(var i=0;i<5;i++)cumRev+=(mNew.rev[i]-mBase.rev[i]);
+  var ratio=dSpend!==0?cumRev/(dSpend*5):0;
+  $("tradeT").innerHTML=[["Retention investment (CS + R&D)","£"+(csSpend+rdSpend).toFixed(1)+"m ("+invest.toFixed(0)+"% of rev)"],
+    ["Change vs base",(dSpend>=0?"+":"")+"£"+dSpend.toFixed(2)+"m / yr"],["Immediate EBITDA margin impact",(marginPP>=0?"+":"")+marginPP.toFixed(1)+" pp"],
+    ["Implied NRR",(nrrImp*100).toFixed(1)+"%"],["FY30 revenue",m1(mNew.rev5)+" ("+(dRev5>=0?"+":"")+m1(dRev5)+" vs base)"]
+  ].map(function(r){return "<tr><td class='lab'>"+r[0]+"</td><td>"+r[1]+"</td></tr>";}).join("");
+  var v=$("verdict");
+  if(Math.abs(dSpend)<0.05){v.className="verdict";v.innerHTML="<b>At base:</b> ~£"+(csSpend+rdSpend).toFixed(1)+"m/yr of product &amp; success spend supports NRR 104%. Move the sliders to test invest-vs-harvest.";}
+  else if(dSpend>0){v.className="verdict";v.innerHTML="<b>Invest:</b> +£"+dSpend.toFixed(2)+"m/yr ("+(-marginPP).toFixed(1)+"pp of margin now, but it is fixed cost) lifts NRR to "+(nrrImp*100).toFixed(1)+"% and adds <b>"+m1(dRev5)+"</b> to FY30 revenue &mdash; about <b>"+ratio.toFixed(1)+"&times;</b> the extra 5-year spend. Retention is cheap insurance on the biggest revenue lever.";}
+  else{v.className="verdict bad";v.innerHTML="<b>Harvest:</b> cutting £"+(-dSpend).toFixed(2)+"m/yr lifts margin +"+marginPP.toFixed(1)+"pp now, but NRR falls to "+(nrrImp*100).toFixed(1)+"% and FY30 revenue drops <b>"+m1(-dRev5)+"</b> &mdash; you give up ~"+Math.abs(ratio).toFixed(1)+"&times; the saving. Short-term margin, long-term cost.";}
+}
+
+function fmt4(v){return v<0?"("+Math.abs(v).toFixed(1)+")":v.toFixed(1);}
+function fbtn(k){return " <button class=\"info2\" onclick=\"openInfo('"+k+"')\">&#9432;</button>";}
+function calc4(){
+  var I=readI(),m=model(I);var rev1u=m.rev[0],eb1u=m.eb[0],arr1=m.arr[0],nl1=m.nl[0],gm=I.gm;
+  var fxDrag=(+($("a_fxDrag")?$("a_fxDrag").value:0)||0)/100;
+  var drop=fxDrag*rev1u,rev1=rev1u-drop,eb1=eb1u-drop*gm;
+  var da1=0.06*rev1u,cos1=rev1*(1-gm),gp1=rev1*gm,opex1=rev1u*gm-eb1u,ebit1=eb1-da1,fin1=0.035,pbt1=ebit1+fin1,tax1=0,pat1=pbt1-tax1;
+  var pl=[["Revenue",22.48,rev1,"rev5"],["Cost of sales",-2.37,-cos1,null],["Gross profit",20.11,gp1,"gm"],
+    ["Administrative expenses",-20.31,-(opex1+da1),null],["Operating profit / (loss)",-0.21,ebit1,null],
+    ["Net finance",0.04,fin1,null],["Profit / (loss) before tax",-0.17,pbt1,null],["Taxation",0.21,tax1,null],
+    ["Profit / (loss) for the year",0.04,pat1,null],["memo: Adjusted EBITDA",2.32,eb1,"leverage"]];
+  $("guideCol").textContent=fxDrag>0?("Model FY26 (reported, −"+(fxDrag*100).toFixed(1).replace(/\.0$/,"")+"%)"):"Model FY26 (base)";
+  $("fxRead").innerHTML=fxDrag>0
+    ? "<b>Reported view:</b> FY26 revenue <b>£"+rev1.toFixed(1)+"m</b> (underlying £"+rev1u.toFixed(1)+"m −"+(fxDrag*100).toFixed(1).replace(/\.0$/,"")+"%); adj EBITDA £"+eb1.toFixed(1)+"m (−£"+(drop*gm).toFixed(1)+"m before any USD-cost cushion — the natural hedge softens the true hit)."
+    : "<b>Underlying / constant-currency view</b> — no FX or timing drag applied. FY26 revenue £"+rev1u.toFixed(1)+"m.";
+  $("plT").innerHTML=pl.map(function(r){var ib=r[3]?fbtn(r[3]):"";var bold=(r[0].indexOf("Gross")===0||r[0].indexOf("Operating")===0||r[0].indexOf("for the year")>=0);return "<tr"+(bold?" class='tot'":"")+"><td class='lab'>"+r[0]+ib+"</td><td>"+fmt4(r[1])+"</td><td>"+fmt4(r[2])+"</td></tr>";}).join("");
+  var capDev1=0.07*rev1,amortDev1=da1,intang1=4.405+capDev1-amortDev1,otherNC=0.346;
+  var contract0=2.23,newComm1=0.39*nl1,amortComm1=contract0/4,contract1=contract0+newComm1-amortComm1;
+  var rec1=(4.943/22.48)*rev1u,defInc1=(13.479/19.26)*arr1,pay1=(3.536/22.48)*rev1u;
+  var eq1=-1.168+pat1,nonCash1=intang1+otherNC+contract1+rec1,totLiab1=defInc1+pay1,cash1=totLiab1+eq1-nonCash1,totA1=nonCash1+cash1;
+  var bs=[["Intangible assets (IAS 38)",4.405,intang1,"ias38"],["Other non-current assets",0.346,otherNC,null],
+    ["Contract acquisition costs (IFRS 15)",2.23,contract1,"contractcost"],["Trade & other receivables",4.943,rec1,null],
+    ["Cash & equivalents",3.923,cash1,null],["Total assets",15.847,totA1,null],
+    ["Deferred income (IFRS 15)",13.479,defInc1,"defincome"],["Other payables & accruals",3.536,pay1,null],
+    ["Total liabilities",17.015,totLiab1,null],["Equity (net liabilities)",-1.168,eq1,null]];
+  $("bsT").innerHTML=bs.map(function(r){var ib=r[3]?fbtn(r[3]):"";var bold=(r[0].indexOf("Total")===0||r[0].indexOf("Equity")===0);return "<tr"+(bold?" class='tot'":"")+"><td class='lab'>"+r[0]+ib+"</td><td>"+fmt4(r[1])+"</td><td>"+fmt4(r[2])+"</td></tr>";}).join("");
+  var chk=totA1-(totLiab1+eq1);
+  $("balchk").innerHTML=Math.abs(chk)<0.01?"<span style='color:var(--green)'>&#10003; Balance sheet balances (assets = liabilities + equity) &mdash; FY26 total &pound;"+totA1.toFixed(1)+"m</span>":"<span style='color:var(--red)'>Balance check off by &pound;"+chk.toFixed(2)+"m</span>";
+  var gcol={g:"#2E7D32",a:"#9A6A00",r:"#B23A3A"};
+  var arrG=(arr1/19.26-1)*100, r40=((rev1/22.48-1)+eb1/rev1)*100, rev30=m.rev[4];
+  var revFlag,revCol;
+  if(rev1>=23.5&&rev1<=24.0){revFlag="In line";revCol="g";}
+  else if(rev1>24.0){revFlag=fxDrag>0?("Above by £"+(rev1-24.0).toFixed(1)+"m"):"Above — excludes FX/timing drag";revCol=(rev1-24.0<0.6?"a":"r");}
+  else{revFlag="Below range";revCol="a";}
+  var gr=[["FY26 revenue","£"+rev1.toFixed(1)+"m","£23.5–24.0m",revFlag,revCol],
+   ["FY26 ARR growth",arrG.toFixed(1)+"%","18–20% (to FY27)",(arrG>=17.5&&arrG<=20.5?"In line":"Outside band"),(arrG>=17.5&&arrG<=20.5?"g":"a")],
+   ["FY30 revenue","£"+rev30.toFixed(1)+"m","~£50m ambition (5y)",(Math.abs(rev30-50)<6?"In line":"Off ambition"),(Math.abs(rev30-50)<6?"g":"a")],
+   ["Rule of 40 (FY26)",r40.toFixed(0),"40 within 3 yrs","On trajectory","a"]];
+  $("guideT").innerHTML=gr.map(function(r){return "<tr><td class='lab'>"+r[0]+"</td><td>"+r[1]+"</td><td>"+r[2]+"</td><td style='font-weight:bold;color:"+gcol[r[4]]+"'>"+r[3]+"</td></tr>";}).join("");
+}
+/* ---------- PAGE 5: historical FX ---------- */
+var FXY=["FY21","FY22","FY23","FY24","FY25"];
+var FXV=[-550,832,-330,-53,-184];              // £000s FX gain/(loss) in the P&L
+var FXR=[1.383,1.214,1.270,1.265,1.373]; // GBP/USD at 30 Jun (fiscal year-end), Bank of England
+var FXC=(function(){var c=[],s=0;FXV.forEach(function(v){s+=v;c.push(s);});return c;})();
+function fxn(v){return v<0?"("+Math.abs(v)+")":""+v;}
+function calc5(){
+  var W=700,H=330,pL=48,pR=54,pT=24,pB=44,pw=W-pL-pR,ph=H-pT-pB;
+  var rMin=1.15,rMax=1.45,yR=function(r){return pT+(rMax-r)/(rMax-rMin)*ph;};
+  var vals=FXV.concat(FXC).concat([0]);var mx=Math.max.apply(null,vals),mn=Math.min.apply(null,vals);
+  mx=Math.ceil((mx+40)/100)*100;mn=Math.floor((mn-40)/100)*100;
+  var y=function(v){return pT+(mx-v)/(mx-mn)*ph;},z=y(0),slot=pw/FXV.length,bw=slot*0.42;
+  var s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" xmlns="http://www.w3.org/2000/svg" style="max-width:760px">';
+  for(var g=mn;g<=mx;g+=250){var gy=y(g);s+='<line x1="'+pL+'" y1="'+gy+'" x2="'+(W-pR)+'" y2="'+gy+'" stroke="#EEF1F6" stroke-width="1"/>';
+    s+='<text x="'+(pL-6)+'" y="'+(gy+3)+'" text-anchor="end" font-size="9" fill="#6B7280" font-family="Arial">'+g+'</text>';}
+  [1.15,1.25,1.35,1.45].forEach(function(r){var yy=yR(r);s+='<text x="'+(W-pR+7)+'" y="'+(yy+3)+'" text-anchor="start" font-size="9" fill="#9A6A00" font-family="Arial">'+r.toFixed(2)+'</text>';});
+  s+='<line x1="'+pL+'" y1="'+z+'" x2="'+(W-pR)+'" y2="'+z+'" stroke="#9CA3AF" stroke-width="1.2"/>';
+  FXV.forEach(function(v,i){var xc=pL+slot*(i+0.5),bx=xc-bw/2,by=v>=0?y(v):z,bh=Math.abs(y(v)-z);
+    var col=v>=0?"#2E7D32":"#B23A3A";
+    s+='<rect x="'+bx+'" y="'+by+'" width="'+bw+'" height="'+bh+'" fill="'+col+'" rx="2"/>';
+    s+='<text x="'+xc+'" y="'+(v>=0?by-5:by+bh+13)+'" text-anchor="middle" font-size="11" font-weight="bold" fill="'+col+'" font-family="Arial">'+fxn(v)+'</text>';
+    s+='<text x="'+xc+'" y="'+(H-pB+16)+'" text-anchor="middle" font-size="11" fill="#1F2937" font-family="Arial">'+FXY[i]+'</text>';});
+  var pts=FXC.map(function(v,i){return (pL+slot*(i+0.5))+","+y(v);}).join(" ");
+  s+='<polyline points="'+pts+'" fill="none" stroke="#1F3864" stroke-width="2.2"/>';
+  FXC.forEach(function(v,i){var xc=pL+slot*(i+0.5),yy=y(v);s+='<circle cx="'+xc+'" cy="'+yy+'" r="3.2" fill="#1F3864"/>';});
+  var rpts=FXR.map(function(r,i){return (pL+slot*(i+0.5))+","+yR(r);}).join(" ");
+  s+='<polyline points="'+rpts+'" fill="none" stroke="#9A6A00" stroke-width="2.4" stroke-dasharray="5 3"/>';
+  FXR.forEach(function(r,i){var xc=pL+slot*(i+0.5),yy=yR(r);s+='<circle cx="'+xc+'" cy="'+yy+'" r="3.4" fill="#9A6A00"/>';
+    s+='<text x="'+xc+'" y="'+(yy-8)+'" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#9A6A00" font-family="Arial">'+r.toFixed(2)+'</text>';});
+  s+='<rect x="'+pL+'" y="6" width="10" height="10" fill="#2E7D32"/><text x="'+(pL+14)+'" y="15" font-size="10" fill="#6B7280" font-family="Arial">gain</text>';
+  s+='<rect x="'+(pL+52)+'" y="6" width="10" height="10" fill="#B23A3A"/><text x="'+(pL+66)+'" y="15" font-size="10" fill="#6B7280" font-family="Arial">loss</text>';
+  s+='<line x1="'+(pL+104)+'" y1="11" x2="'+(pL+124)+'" y2="11" stroke="#1F3864" stroke-width="2.2"/><text x="'+(pL+128)+'" y="15" font-size="10" fill="#6B7280" font-family="Arial">cumulative</text>';
+  s+='<line x1="'+(pL+200)+'" y1="11" x2="'+(pL+220)+'" y2="11" stroke="#9A6A00" stroke-width="2.4" stroke-dasharray="5 3"/><text x="'+(pL+224)+'" y="15" font-size="10" fill="#6B7280" font-family="Arial">GBP/USD (rhs)</text>';
+  s+='</svg>';
+  $("fxChart").innerHTML=s;
+  $("fxTbl").innerHTML="<tr><td class='lab'>FX gain/(loss)</td>"+FXV.map(function(v){return "<td style='color:"+(v>=0?"#2E7D32":"#B23A3A")+"'>"+fxn(v)+"</td>";}).join("")+"</tr>"
+    +"<tr><td class='lab'>Cumulative</td>"+FXC.map(function(v){return "<td style='font-weight:bold'>"+fxn(v)+"</td>";}).join("")+"</tr>"
+    +"<tr><td class='lab'>GBP/USD (30 Jun)</td>"+FXR.map(function(r){return "<td style='color:#9A6A00'>"+r.toFixed(3)+"</td>";}).join("")+"</tr>";
+  $("fxHistNote").innerHTML="<b>The rate curve explains the swings.</b><br>The FX line is mostly the translation of USD intercompany balances at each 30 June, so it tracks the <b>change</b> in GBP/USD (gold, right axis): when sterling <b>strengthens</b> into year-end (rate rises) the USD assets are worth fewer pounds and a <b>loss</b> is booked (FY21, FY23, FY25); the one <b>gain</b> (FY22) came as the dollar surged and the rate fell ~$1.38&rarr;$1.21. A ~&pound;1.4m peak-to-trough swing on ~&pound;0.9&ndash;2.3m EBITDA, cumulative ~&minus;&pound;0.29m over five years &mdash; all of it <b>unhedged</b>.";
+}
+/* ---------- ACCESS WINDOW (kill switch) ----------
+   File self-expires EXPIRY_DAYS after BUILD_DATE. To extend, change the date
+   or the number of days below and re-share. Client-side only — a soft control. */
+var BUILD_DATE="2026-07-02", EXPIRY_DAYS=30;
+function expiryDate(){var d=new Date(BUILD_DATE+"T00:00:00");d.setDate(d.getDate()+EXPIRY_DAYS);return d;}
+function isExpired(){return new Date()>=expiryDate();}
+function renderRedacted(){
+  var d=expiryDate(),ds=d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+  document.body.style.background="#0F172A";
+  document.body.innerHTML=
+    '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:Arial,Helvetica,sans-serif;padding:24px">'
+    +'<div style="text-align:center;max-width:640px">'
+    +'<div style="display:inline-block;background:#B23A3A;color:#fff;font-weight:bold;letter-spacing:8px;font-size:44px;padding:16px 34px;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.4)">REDACTED</div>'
+    +'<div style="color:#E5E7EB;font-size:17px;font-weight:bold;margin-top:26px">This interactive model has expired</div>'
+    +'<div style="color:#9CA3AF;font-size:13.5px;line-height:1.6;margin-top:10px">It was shared with a '+EXPIRY_DAYS+'-day access window, which ended on <b style="color:#E5E7EB">'+ds+'</b>. '
+    +'The figures and analysis are no longer available in this copy.</div>'
+    +'<div style="color:#6B7280;font-size:12px;margin-top:18px">For an up-to-date version, please contact Peter Horncastle.</div>'
+    +'</div></div>';
+}
+if(isExpired()){renderRedacted();}
+else{calc1();calc2();calc3();calc4();calc5();show(1);}
+</script>
+</body></html>
